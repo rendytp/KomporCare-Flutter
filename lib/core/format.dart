@@ -127,3 +127,21 @@ String paymentStatusLabel(String? status) {
       return '-';
   }
 }
+
+/// Label status tugas dari sudut pandang teknisi.
+String techStatusLabel(String status, {bool finished = false}) {
+  switch (status) {
+    case 'accepted':
+      return 'Siap berangkat';
+    case 'on_the_way':
+      return 'Dalam perjalanan';
+    case 'in_progress':
+      return finished ? 'Menunggu pembayaran' : 'Sedang dikerjakan';
+    case 'completed':
+      return 'Selesai';
+    case 'cancelled':
+      return 'Dibatalkan';
+    default:
+      return 'Terjadwal';
+  }
+}

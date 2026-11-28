@@ -23,6 +23,18 @@ class InfoPage extends StatelessWidget {
         ],
       );
 
+  factory InfoPage.technicianHelp() => const InfoPage(
+        title: 'Bantuan teknisi',
+        sections: [
+          ('Kendala aplikasi atau akun',
+              'Hubungi pengelola KomporCare untuk reset akses, perubahan data, atau kendala verifikasi.'),
+          ('Kendala di lokasi',
+              'Jika pelanggan tidak dapat dihubungi atau alamat tidak ditemukan, gunakan chat pada halaman Detail tugas. Pesanan yang tidak dapat dilanjutkan dilaporkan ke pengelola.'),
+          ('Keselamatan',
+              'Bila ada bau gas atau kebocoran, hentikan pekerjaan, matikan aliran gas, dan jauhkan dari sumber api sebelum melanjutkan.'),
+        ],
+      );
+
   factory InfoPage.terms() => const InfoPage(
         title: 'Syarat & ketentuan',
         sections: [

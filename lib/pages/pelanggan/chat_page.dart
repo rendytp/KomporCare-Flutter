@@ -8,14 +8,18 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/chat.dart';
 import '../../services/customer_api.dart';
+import '../../services/teknisi_api.dart';
 import '../../widgets/common.dart';
 import '../../widgets/page_parts.dart';
 
 /// Chat pelanggan. Dipakai untuk "Chat Teknisi" dan "Chat CS" (dibedakan oleh `type`).
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key, required this.conversationId});
+  const ChatPage({super.key, required this.conversationId, this.asTechnician = false});
 
   final int conversationId;
+
+  /// true bila dibuka dari aplikasi teknisi (pesan teknisi tampil di kanan).
+  final bool asTechnician;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -46,9 +50,13 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
+  Future<ConversationDetail> _fetch() => widget.asTechnician
+      ? TeknisiApi.instance.conversation(widget.conversationId)
+      : PelangganApi.instance.conversation(widget.conversationId);
+
   Future<void> _load({bool first = false}) async {
     try {
-      final d = await PelangganApi.instance.conversation(widget.conversationId);
+      final d = await _fetch();
       if (!mounted) return;
       setState(() {
         _detail = d;
@@ -70,7 +78,7 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _refresh() async {
     if (_detail == null || _sending) return;
     try {
-      final d = await PelangganApi.instance.conversation(widget.conversationId);
+      final d = await _fetch();
       if (!mounted) return;
       final changed = d.messages.length != _messages.length ||
           (d.messages.isNotEmpty &&
@@ -102,7 +110,9 @@ class _ChatPageState extends State<ChatPage> {
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      final m = await PelangganApi.instance.sendMessage(widget.conversationId, text);
+      final m = widget.asTechnician
+          ? await TeknisiApi.instance.sendMessage(widget.conversationId, text)
+          : await PelangganApi.instance.sendMessage(widget.conversationId, text);
       if (!mounted) return;
       _input.clear();
       setState(() => _messages = [..._messages, m]);
@@ -128,9 +138,11 @@ class _ChatPageState extends State<ChatPage> {
         child: Column(
           children: [
             _ChatHeader(detail: d, onCall: () => _call(d?.phone)),
-            RoleBanner(d?.isSupport == true
-                ? 'PELANGGAN • Chat CS'
-                : 'PELANGGAN • Chat Teknisi'),
+            RoleBanner(widget.asTechnician
+                ? 'TEKNISI • Chat pelanggan'
+                : d?.isSupport == true
+                    ? 'PELANGGAN • Chat CS'
+                    : 'PELANGGAN • Chat Teknisi'),
             Expanded(child: _body()),
             if (d != null) _Composer(
               controller: _input,
@@ -176,15 +188,18 @@ class _ChatPageState extends State<ChatPage> {
         children.add(_DayDivider(tanggalChat(m.createdAt)));
         lastDay = m.createdAt;
       }
-      children.add(_Bubble(message: m));
+      children.add(_Bubble(
+        message: m,
+        mine: m.senderRole == (widget.asTechnician ? 'technician' : 'customer'),
+      ));
     }
 
     children.add(const SizedBox(height: 8));
     children.add(InfoBox(
-      title: d.isSupport ? 'Tetap aman saat berkomunikasi' : 'Pembayaran setelah servis',
+      title: d.isSupport ? 'Tetap aman saat berkomunikasi' : 'Komunikasi saat bertugas',
       child: Text(d.isSupport
           ? 'Tim KomporCare tidak pernah meminta OTP atau kata sandi Anda.'
-          : 'Bayar setelah servis selesai, sesuai metode yang Anda pilih pada pesanan.'),
+          : 'Konfirmasi jadwal dan kondisi kompor lewat chat. Pembayaran dilakukan setelah servis selesai.'),
     ));
 
     return ListView(
@@ -331,12 +346,12 @@ class _DayDivider extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+  const _Bubble({required this.message, required this.mine});
   final ChatMessage message;
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
-    final mine = message.mine;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
