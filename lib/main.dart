@@ -6,7 +6,7 @@ import 'pages/auth/login_page.dart';
 import 'pages/auth/register_page.dart';
 import 'pages/auth/reset_password_page.dart';
 import 'pages/pelanggan/pelanggan_shell.dart';
-import 'pages/teknisi/teknisi_home_page.dart';
+import 'pages/teknisi/teknisi_shell.dart';
 
 void main() {
   runApp(const KomporCareApp());
@@ -31,7 +31,7 @@ class KomporCareApp extends StatelessWidget {
         // pelanggan
         '/pelanggan': (_) => const PelangganShell(),
         // teknisi
-        '/teknisi': (_) => const TeknisiHomePage(),
+        '/teknisi': (_) => const TeknisiShell(),
       },
     );
   }
